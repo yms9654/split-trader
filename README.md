@@ -1,4 +1,4 @@
-# my_magic
+# Split Trader
 
 Windows에서 동작하는 분할매매 데스크톱 앱입니다. 국내 주식은 키움 OpenAPI+, 미국 주식은 하나증권 1Q OpenAPI에 연결할 수 있습니다. 차수마다 매수 조건과 익절 목표를 따로 설정합니다.
 
@@ -7,8 +7,8 @@ Windows에서 동작하는 분할매매 데스크톱 앱입니다. 국내 주식
 Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), 64비트 Python 3.12 이상이 필요합니다. Windows PowerShell에서 실행하세요.
 
 ```powershell
-git clone https://github.com/yms9654/my_magic-share.git
-Set-Location my_magic-share
+git clone https://github.com/yms9654/split-trader.git
+Set-Location split-trader
 uv sync --locked
 uv run --locked python -m my_magic simulate
 ```
