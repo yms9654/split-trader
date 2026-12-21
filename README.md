@@ -26,7 +26,24 @@ uv run --locked python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 ## 3. 증권사 연결
 
-64비트 앱과 32비트 사이드카는 각각 별도 프로세스입니다. 사용할 증권사의 Windows OpenAPI와 인증 구성 요소를 공식 경로에서 설치하고, 해당 계정에 OpenAPI 이용 권한이 있는지 확인하세요. 별도의 **32비트 Python 3.9 이상**을 설치한 뒤 아래 경로를 자신의 Python 경로로 바꾸세요.
+### 국내 · 키움 OpenAPI+ 신청
+
+1. 키움증권 계좌와 홈페이지 로그인 정보를 준비합니다.
+2. 키움증권 홈페이지에서 **고객서비스 → 다운로드 → Open API → 키움 Open API+ → 서비스 사용 등록/해지**로 이동합니다. 로그인 후 **사용 신청하러 가기**에서 등록합니다. [키움 OpenAPI+ 공식 안내](https://www3.kiwoom.com/h/customer/download/VOpenApiInfoView?dummyVal=0)
+3. 같은 안내 페이지에서 **키움 Open API+ 모듈 다운로드**를 선택하고 Windows에 설치합니다.
+4. 아래 방법으로 키움 사이드카를 띄운 다음 OpenAPI+ 로그인 창에서 로그인합니다. `my_magic.cfg`의 `KIWOOM_OCX_ACCOUNT`에는 조회할 계좌번호 10자리를 넣습니다. 이 연결은 Windows OpenAPI+ OCX를 사용하며 REST 앱키 발급 단계가 필요 없습니다.
+
+### 미국 · 하나증권 1Q OpenAPI OCX 이용 문의
+
+1. 하나증권 로그인 정보, 해외주식 거래가 가능한 계좌, 해당 로그인에 사용할 공동인증서와 비밀번호를 준비합니다.
+2. 하나증권 고객지원센터 **1588-3111** 또는 거래 영업점에 **Windows용 1Q OpenAPI OCX(1QApiAgent) 신규 이용 가능 여부, 신청 절차, 설치 파일 받는 곳**을 문의합니다. 이 문서 작성 시점에 OCX의 신규 신청·설치 공개 링크는 확인되지 않았습니다. [하나증권 고객지원](https://www.hanaw.com/main/customer/customer/CS_010500_P.cmd)
+3. 증권사에서 받은 OCX를 설치하고 계좌 사용 권한을 확인한 뒤, 아래 설정과 기동 절차를 진행합니다.
+
+하나 개발자센터의 **App Key·App Secret 발급 안내는 REST API용**입니다. 공유본의 미국 앱은 1Q OpenAPI OCX로 로그인합니다. 설정의 `HANA_SIDECAR_TOKEN`은 같은 PC에서 앱과 사이드카를 연결하는 로컬 토큰이므로 2단계에서 생성한 값을 사용하세요. [하나 REST API 신청 안내](https://developers.hanaw.com/guides/apply)
+
+### 32비트 Python과 사이드카 설치
+
+64비트 앱과 32비트 사이드카는 각각 별도 프로세스입니다. 별도의 **32비트 Python 3.9 이상**을 설치한 뒤 아래 경로를 자신의 Python 경로로 바꾸세요.
 
 ```powershell
 $python32 = 'C:\path\to\32bit\python.exe'
