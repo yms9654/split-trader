@@ -1,0 +1,4 @@
+# 배치/스크립트는 Windows 실행이므로 항상 CRLF 로 체크아웃(cmd 는 LF 를 오파싱).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

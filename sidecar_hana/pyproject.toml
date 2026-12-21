@@ -1,0 +1,36 @@
+# 하나 1Q OCX 32bit 사이드카 — 64bit 정본(my_magic)과 분리된 독립 하위프로젝트.
+#
+# 목적: 32bit conda 환경(magic32)에서 이 프로젝트만 설치하면 PyQt5·pywin32 만 들어오고,
+#       64bit 앱 의존(PySide6·httpx 등, 32bit 휠 없음)이 절대 끌려오지 않는다.
+#       코드에 이미 있는 32/64bit 경계를 의존성 선언에도 못 박는다.
+#
+# 32bit 환경 설치(예):
+#   conda activate magic32
+#   pip install -e .            # (sidecar_hana/ 에서)
+#   python -m sidecar_hana --fake   # 페이크 기동(OCX 불필요)
+#
+# 파일 이동 없이 package-dir 로 현재 디렉토리를 sidecar_hana 패키지에 매핑한다.
+# → 레포 루트에서의 `python -m sidecar_hana` 실행 방식은 그대로 유지된다.
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "my-magic-hana-sidecar"
+version = "0.1.0"
+description = "하나 1Q OpenAPI OCX(HFCommAgentCtrl) 32bit 사이드카 — localhost REST 브리지"
+requires-python = ">=3.9"
+# server/fake/ocx_port 는 순수 stdlib. RealOcx 만 PyQt5 를 지연 import 한다.
+# pythoncom(pywin32)은 선택 — QAxWidget 이 COM 을 초기화하므로 없어도 동작(공식
+# test.py 도 미사용). 필요시 `pip install .[com]` 으로 설치.
+dependencies = [
+    "PyQt5>=5.15",   # QAxContainer(HFCommAgentCtrl OCX) · QApplication 이벤트펌프
+]
+
+[project.optional-dependencies]
+com = ["pywin32>=306"]  # pythoncom (COM 초기화 보강, 선택)
+
+[tool.setuptools]
+packages = ["sidecar_hana"]
+package-dir = { "sidecar_hana" = "." }

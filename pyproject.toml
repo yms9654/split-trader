@@ -1,0 +1,36 @@
+[project]
+name = "my_magic"
+version = "0.1.0"
+description = "분할매매 자동매매 프로그램"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pyside6>=6.11.1",
+    "python-dotenv>=1.2.2",
+    "websockets>=16.0",
+    "tzdata>=2024.1; sys_platform == 'win32'",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/my_magic"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "live: 실제 외부 자원(매직스플릿 DB 복사본/키움 모의서버) 대상 통합테스트. 기본은 env 미설정 시 skip.",
+]
+asyncio_mode = "auto"
+
+[dependency-groups]
+dev = [
+    "pillow>=12.2.0",
+    "pyinstaller>=6.21.0",
+    "pytest>=8.0",
+    "pytest-asyncio>=1.4.0",
+    "respx>=0.23.1",
+]
