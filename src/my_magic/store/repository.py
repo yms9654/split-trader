@@ -22,38 +22,46 @@ class Repository:
 
     # --- StockConfig ---
 
-    def save_stock_config(self, cfg: StockConfig) -> None:
+    def save_stock_config(self, cfg: StockConfig, *, insert_only: bool = False) -> None:
+        """Save stock and settings atomically, optionally rejecting duplicates."""
         pb = cfg.profit_booster
-        self.conn.execute(
-            """INSERT INTO stocks (stock_code, max_levels, entry_mode, buy_enabled,
+        insert = """INSERT INTO stocks (stock_code, max_levels, entry_mode, buy_enabled,
                    sell_enabled, buy_order_type, sell_order_type,
                    pb_enabled, pb_trigger_pct, pb_amount, pb_order_type, pb_window_days)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-               ON CONFLICT(stock_code) DO UPDATE SET
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"""
+        if insert_only:
+            conflict = "ON CONFLICT(stock_code) DO NOTHING"
+        else:
+            conflict = """ON CONFLICT(stock_code) DO UPDATE SET
                    max_levels=excluded.max_levels, entry_mode=excluded.entry_mode,
                    buy_enabled=excluded.buy_enabled, sell_enabled=excluded.sell_enabled,
                    buy_order_type=excluded.buy_order_type,
                    sell_order_type=excluded.sell_order_type,
                    pb_enabled=excluded.pb_enabled, pb_trigger_pct=excluded.pb_trigger_pct,
                    pb_amount=excluded.pb_amount, pb_order_type=excluded.pb_order_type,
-                   pb_window_days=excluded.pb_window_days""",
-            (cfg.stock_code, cfg.max_levels, cfg.entry_mode.value,
-             int(cfg.buy_enabled), int(cfg.sell_enabled),
-             cfg.buy_order_type.value, cfg.sell_order_type.value,
-             None if pb is None else int(pb.enabled),
-             None if pb is None else pb.trigger_pct,
-             None if pb is None else pb.amount,
-             None if pb is None else pb.order_type.value,
-             None if pb is None else pb.window_days),
+                   pb_window_days=excluded.pb_window_days"""
+        params = (
+            cfg.stock_code, cfg.max_levels, cfg.entry_mode.value,
+            int(cfg.buy_enabled), int(cfg.sell_enabled),
+            cfg.buy_order_type.value, cfg.sell_order_type.value,
+            None if pb is None else int(pb.enabled),
+            None if pb is None else pb.trigger_pct,
+            None if pb is None else pb.amount,
+            None if pb is None else pb.order_type.value,
+            None if pb is None else pb.window_days,
         )
-        self.conn.execute("DELETE FROM levels WHERE stock_code=?", (cfg.stock_code,))
-        self.conn.executemany(
-            "INSERT INTO levels (stock_code, level, drop_pct, profit_pct, invest_amount) "
-            "VALUES (?,?,?,?,?)",
-            [(cfg.stock_code, lc.level, lc.drop_pct, lc.profit_pct, lc.invest_amount)
-             for lc in cfg.levels.values()],
-        )
-        self.conn.commit()
+        with self.conn:
+            result = self.conn.execute(insert + " " + conflict, params)
+            if result.rowcount == 0:
+                raise ValueError("이미 등록된 종목입니다.")
+            if not insert_only:
+                self.conn.execute("DELETE FROM levels WHERE stock_code=?", (cfg.stock_code,))
+            self.conn.executemany(
+                "INSERT INTO levels (stock_code, level, drop_pct, profit_pct, invest_amount) "
+                "VALUES (?,?,?,?,?)",
+                [(cfg.stock_code, lc.level, lc.drop_pct, lc.profit_pct, lc.invest_amount)
+                 for lc in cfg.levels.values()],
+            )
 
     def load_stock_config(self, stock_code: str) -> StockConfig:
         row = self.conn.execute(

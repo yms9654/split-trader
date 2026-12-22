@@ -55,11 +55,13 @@ def _year_month(ts) -> str:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, repo: Repository, *, is_mock: bool = True, controller=None):
+    def __init__(self, repo: Repository, *, is_mock: bool = True, controller=None,
+                 currency: str = "KRW"):
         super().__init__()
         self.repo = repo
         self.controller = controller
         self._is_mock = is_mock
+        self._currency = currency
         self.setWindowTitle("my_magic — 분할매매" + ("  [모의]" if is_mock else "  [실계좌]"))
         self.resize(1480, 820)
 
@@ -79,6 +81,8 @@ class MainWindow(QMainWindow):
 
         self.btn_strategy = QPushButton("매매전략")   # 차수별 전략 보기/편집 팝업
         self.btn_strategy.clicked.connect(self._on_strategy)
+        self.btn_add_stock = QPushButton("종목 추가")
+        self.btn_add_stock.clicked.connect(self._on_add_stock)
 
         # 전역 매수금액(종목·차수 공통). 설정 시 종목별 invest_amount 대신 사용.
         self.edit_buy_amount = QLineEdit()
@@ -105,6 +109,7 @@ class MainWindow(QMainWindow):
         controls.addWidget(QLabel("매수금액:"))
         controls.addWidget(self.edit_buy_amount)
         controls.addSpacing(24)
+        controls.addWidget(self.btn_add_stock)
         controls.addWidget(self.btn_strategy)
         controls.addStretch(1)
         self._set_status("wait")
@@ -400,6 +405,13 @@ class MainWindow(QMainWindow):
             self.repo.set_buy_amount(amount)
             self.edit_buy_amount.setText(fmt_amount(amount))
             log.info("전역 매수금액 설정: %s", fmt_money(amount))
+
+    def _on_add_stock(self):
+        from .stock_dialog import StockDialog
+
+        if StockDialog(self.repo, self._currency, self).exec():
+            self._history_sig = None
+            self.refresh()
 
     def _on_strategy(self):
         """매매전략 팝업(차수별 하락%/수익%/금액 보기·편집, 전역+종목별)."""

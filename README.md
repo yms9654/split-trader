@@ -10,7 +10,7 @@ Split Trader는 종목별 매수 물량을 여러 **차수**로 나누고, 각 �
 2. **추가 매수**는 현재 보유 중인 가장 깊은 차수의 실제 평균 매수가를 기준으로 합니다. 가격이 다음 차수에 설정한 하락폭만큼 내려오면 그 차수의 매수를 검토합니다. 차수별 금액과 최대 차수로 종목에 투입할 금액을 관리합니다.
 3. **차수별 익절**은 각 차수의 평균 매수가에 해당 차수의 익절률을 적용합니다. 매도 스위치가 켜져 있고 시세가 목표가에 도달하면 그 차수의 매도 주문을 낼 수 있습니다. 주문 유형, 거래 시간, 호가와 유동성에 따라 실제 체결 가격과 수량은 달라질 수 있습니다.
 
-아래 DB 등록 예제는 **1차 익절 +4%, 2차 진입 −3%, 2차 익절 +2%**를 사용합니다. 예를 들어 1차가 10,000원에 체결되면 1차 익절 판단가는 10,400원이고, 2차 매수 판단가는 9,700원입니다. 2차가 9,700원에 체결되면 2차 익절 판단가는 9,894원입니다. 실제 주문에는 시장의 호가 단위가 적용될 수 있습니다.
+앱의 종목 추가 화면은 **1차 익절 +4%, 2차 진입 −3%, 2차 익절 +2%**를 사용합니다. 예를 들어 1차가 10,000원에 체결되면 1차 익절 판단가는 10,400원이고, 2차 매수 판단가는 9,700원입니다. 2차가 9,700원에 체결되면 2차 익절 판단가는 9,894원입니다. 실제 주문에는 시장의 호가 단위가 적용될 수 있습니다.
 
 하락이 이어지면 추가 매수로 투자금이 늘면서 평가손실도 커질 수 있습니다. 반등이 짧거나 거래가 드물면 매도 기회가 줄어듭니다. 실주문을 켜기 전에 시뮬레이션 또는 Dry-run으로 동작을 확인하세요.
 
@@ -108,43 +108,24 @@ uv run --locked python -m my_magic import --db 'C:\path\to\source-copy.db' --mar
 uv run --locked python -m my_magic import --db 'C:\path\to\source-copy.db' --market domestic --commit --store $env:MY_MAGIC_DB
 ```
 
-**처음 시작하는 경우**에는 아래 예제로 종목 한 개를 빈 DB에 등록하세요. 예제 종목·금액은 동작 확인용입니다. 국내는 원, 미국은 센트를 입력합니다. 미국 예제라면 `AAPL`, `25000`, `us-local.db`처럼 바꾸고 `BROKER=hana`로 설정합니다.
-
-```powershell
-$env:MY_MAGIC_DB = Join-Path (Get-Location).Path 'kr-local.db'
-@'
-import os
-from pathlib import Path
-from contextlib import closing
-
-from my_magic.engine.models import EntryMode, LevelConfig, OrderType, StockConfig
-from my_magic.store.db import connect
-from my_magic.store.repository import Repository
-
-code = "005930"
-amount = 300_000
-db = Path(os.environ["MY_MAGIC_DB"])
-db.touch(exist_ok=False)
-with closing(connect(db)) as conn:
-    levels = {1: LevelConfig(1, 0.0, 4.0, amount),
-              2: LevelConfig(2, 3.0, 2.0, amount)}
-    Repository(conn).save_stock_config(StockConfig(
-        code, 2, EntryMode.AUTO, False, False, OrderType.LIMIT, OrderType.LIMIT, levels
-    ))
-'@ | uv run --locked python -
-```
-
-이 예제에서 추가된 종목은 매수·매도가 모두 꺼진 상태로 시작합니다. 기존에 보유한 종목은 앱 장부에 별도로 반영해야 하므로, 새 DB로 실주문을 열기 전에 증권사 잔고와 장부를 대조하세요.
+**처음 시작하는 경우**에는 아래 앱 실행 단계로 이동하세요. 별도로 DB를 만들거나 Python 코드를 복사할 필요가 없습니다. 앱은 시장별 기본 DB를 처음 실행할 때 생성합니다. 다른 DB 파일을 쓰려면 실행 전에 해당 경로를 `MY_MAGIC_DB`로 지정하세요. 국내 DB와 미국 DB는 따로 사용하세요.
 
 ## 5. 앱 실행
 
-DB를 준비한 PowerShell 창에서 실행하세요. 새 창을 열었다면 `MY_MAGIC_DB`를 다시 지정합니다.
+저장소 루트의 PowerShell에서 실행하세요. 특정 DB를 사용한다면 이 창에서 `MY_MAGIC_DB`를 지정합니다.
 
 ```powershell
 uv run --locked python -m my_magic gui
 ```
 
-시세와 계좌 상태를 확인하고, 처음에는 화면의 Dry-run을 유지하세요. 실거래를 설정할 때는 계좌, 매매 활성화 대상 종목, 매수금액, 가격 간격, 주문가능금액을 확인합니다. 키움은 `KIWOOM_OCX_LIVE_ORDERS`, 하나는 `HANA_LIVE_ORDERS`가 `1`이고 앱에서 Dry-run을 해제해 매매를 시작하면 실주문이 나갈 수 있습니다.
+### 앱에서 첫 종목 추가하기
+
+1. 툴바에서 **종목 추가**를 누릅니다.
+2. **종목코드**와 **차수당 매수금액**을 입력합니다. 국내 앱에서는 6자리 코드와 원 단위 금액(예시 `005930`, `300,000`), 미국 앱에서는 티커와 달러 단위 금액(예시 `AAPL`, `250.00`)을 입력합니다.
+3. **저장**을 누르면 잔고 표에 새 종목이 표시됩니다. 같은 종목을 다시 입력해도 기존 전략을 덮어쓰지 않습니다.
+4. 새 종목은 **자동 진입, 매수·매도 활성, 지정가 주문**으로 등록됩니다. 기본 전략은 **1차 익절 +4%, 2차 진입 −3%, 2차 익절 +2%**입니다. 상단 **매수금액**에 전역 금액을 저장했다면 주문에 그 금액이 우선 적용됩니다.
+
+시세와 계좌 상태를 확인하고, 처음에는 화면의 Dry-run을 유지하세요. 새 종목을 등록하는 동작은 앱의 시작·정지 상태나 Dry-run을 바꾸지 않습니다. 처음에는 **시작**을 눌러 Dry-run에서 동작을 확인하세요. 이미 실주문 중이라면 새로 등록한 종목도 주문 대상이 될 수 있습니다. 실거래를 설정할 때는 계좌, 매매 활성화 대상 종목, 매수금액, 가격 간격, 주문가능금액을 확인합니다. 키움은 `KIWOOM_OCX_LIVE_ORDERS`, 하나는 `HANA_LIVE_ORDERS`가 `1`이고 앱에서 Dry-run을 해제해 매매를 시작하면 실주문이 나갈 수 있습니다.
 
 | 증상 | 확인할 항목 |
 |---|---|

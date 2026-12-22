@@ -272,8 +272,9 @@ def main(argv: list[str] | None = None) -> int:
     setup_telegram_alerts(_merged_env(None, dotenv_path))
     # UI 표시 통화: 국내(키움)=원 1:1, 미국(하나)=USD 센트. 표시 포맷만 좌우.
     from ..broker.money import set_display_currency
-    set_display_currency(display_currency_for(kind))
-    db_path = os.environ.get("MY_MAGIC_DB", default_db_path())
+    currency = display_currency_for(kind)
+    set_display_currency(currency)
+    db_path = os.environ.get("MY_MAGIC_DB", default_db_path(kind))
     try:
         controller, is_mock = build_controller(dotenv_path=dotenv_path,
                                                 db_path=db_path)
@@ -291,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     ui_repo = Repository(connect(db_path))   # UI 전용 읽기 연결
-    window = MainWindow(ui_repo, is_mock=is_mock, controller=controller)
+    window = MainWindow(ui_repo, is_mock=is_mock, controller=controller, currency=currency)
     window.show()
     return app.exec()
 
